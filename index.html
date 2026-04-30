@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #ff6b35;
+    --green: #00d4aa;
+    --purple: #7c6fff;
+    --yellow: #ffd166;
+    --red: #ff4757;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  h1 span { color: var(--accent); }
+  .subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  /* PROFIT TIMELINE */
+  .timeline-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+  }
+  .tl-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .tl-months {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 4px;
+  }
+  .tl-month {
+    text-align: center;
+    cursor: default;
+  }
+  .tl-month .bar-wrap {
+    height: 48px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+  .tl-bar {
+    width: 80%;
+    border-radius: 3px 3px 0 0;
+    min-height: 2px;
+  }
+  .tl-bar.real { background: var(--green); }
+  .tl-bar.proj { background: var(--border); border: 1px dashed #3a3a5a; }
+  .tl-month .m-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px;
+    color: var(--muted);
+  }
+  .tl-month .m-name.now { color: var(--accent); font-weight: 700; }
+  .tl-month .m-name.goal { color: var(--green); font-weight: 700; }
+  .tl-month .m-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .tl-month .m-val.real { color: var(--green); }
+  .tl-month .m-val.proj { color: var(--muted); }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 6px 14px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab:hover { border-color: var(--accent); color: var(--accent); }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* QUARTER */
+  .quarter { display: none; }
+  .quarter.active { display: block; }
+
+  /* MONTH SECTION */
+  .month-section {
+    margin-bottom: 20px;
+  }
+  .month-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border-radius: 8px 8px 0 0;
+    border: 1px solid var(--border);
+    border-bottom: none;
+  }
+  .month-name {
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .month-kpis {
+    display: flex;
+    gap: 16px;
+  }
+  .month-kpi {
+    text-align: right;
+  }
+  .month-kpi .k-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .month-kpi .k-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .month-kpi .k-val.profit { color: var(--green); }
+  .month-kpi .k-val.ca { color: var(--accent); }
+  .month-kpi .k-val.bb { color: var(--purple); }
+  .month-kpi .k-val.sku { color: var(--yellow); }
+
+  /* WEEKS */
+  .weeks-container {
+    border: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    overflow: hidden;
+  }
+
+  .week-row {
+    display: grid;
+    grid-template-columns: 60px 110px 1fr auto;
+    align-items: start;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .week-row:last-child { border-bottom: none; }
+  .week-row:hover { background: rgba(255,255,255,0.02); }
+  .week-row.current-week { background: rgba(255,107,53,0.05); border-left: 2px solid var(--accent); }
+  .week-row.week-done { background: rgba(0,212,170,0.03); }
+
+  .week-num-cell {
+    padding: 12px 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-self: stretch;
+    justify-content: center;
+  }
+  .week-num-cell .s-num { font-weight: 700; color: var(--text); font-size: 11px; }
+  .week-num-cell .s-dates { font-size: 8px; line-height: 1.3; }
+
+  .week-focus-cell {
+    padding: 12px 12px;
+    border-right: 1px solid var(--border);
+    align-self: stretch;
+  }
+  .week-focus-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+    letter-spacing: 0.5px;
+  }
+  .week-focus-theme {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .week-objectives-cell {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .obj-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .obj-check {
+    width: 15px;
+    height: 15px;
+    border: 1.5px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .obj-check:hover { border-color: var(--green); }
+  .obj-check.done { background: var(--green); border-color: var(--green); }
+  .obj-check.done::after { content: '✓'; font-size: 9px; color: #000; font-weight: 900; }
+
+  .obj-text {
+    font-size: 11px;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .obj-text.striked { text-decoration: line-through; color: var(--muted); }
+
+  .obj-pill {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+  .pill-metric { background: rgba(0,212,170,0.12); color: var(--green); }
+  .pill-action { background: rgba(255,107,53,0.12); color: var(--accent); }
+  .pill-unlock { background: rgba(124,111,255,0.12); color: var(--purple); }
+  .pill-stock { background: rgba(255,209,102,0.12); color: var(--yellow); }
+
+  .week-score-cell {
+    padding: 12px 10px;
+    text-align: center;
+    border-left: 1px solid var(--border);
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 50px;
+  }
+  .score-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .score-num.all-done { color: var(--green); }
+  .score-bar {
+    width: 28px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .score-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  /* MILESTONE BADGE */
+  .milestone-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    background: rgba(255,209,102,0.1);
+    border: 1px solid rgba(255,209,102,0.3);
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--yellow);
+    margin-left: 10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>FBA <span>2026</span> — WEEKLY TRACKER</h1>
+<p class="subtitle">OBJECTIF : 10 000€ PROFIT/MOIS — DÉCEMBRE 2026</p>
+
+<!-- PROFIT CHART -->
+<div class="timeline-bar">
+  <div class="tl-title">Courbe Profit 2026 — Réel + Reforecast</div>
+  <div class="tl-months" id="chart"></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showQ('q2',this)">Q2 — Avr › Juin</button>
+  <button class="tab" onclick="showQ('q3',this)">Q3 — Juil › Sep</button>
+  <button class="tab" onclick="showQ('q4',this)">Q4 — Oct › Déc 🎯</button>
+</div>
+
+<div id="q2" class="quarter active"></div>
+<div id="q3" class="quarter"></div>
+<div id="q4" class="quarter"></div>
+
+<script>
+// ---- CHART ----
+const months = [
+  { n:'Jan', v:1756, t:'real' }, { n:'Fév', v:2281, t:'real' }, { n:'Mar', v:3015, t:'real' },
+  { n:'Avr', v:3590, t:'proj' }, { n:'Mai', v:3850, t:'proj' }, { n:'Jun', v:4200, t:'proj' },
+  { n:'Jul', v:4900, t:'proj' }, { n:'Aoû', v:5220, t:'proj' }, { n:'Sep', v:5580, t:'proj' },
+  { n:'Oct', v:6300, t:'proj' }, { n:'Nov', v:7400, t:'proj' }, { n:'Déc', v:8700, t:'proj' },
+];
+const maxP = 10000;
+const chart = document.getElementById('chart');
+months.forEach((m,i) => {
+  const h = Math.round((m.v / maxP) * 48);
+  const nameClass = i===3 ? 'now' : i===11 ? 'goal' : '';
+  chart.innerHTML += `<div class="tl-month">
+    <div class="bar-wrap"><div class="tl-bar ${m.t}" style="height:${h}px"></div></div>
+    <div class="m-name ${nameClass}">${m.n}</div>
+    <div class="m-val ${m.t}">${(m.v/1000).toFixed(1)}k</div>
+  </div>`;
+});
+
+// ---- DATA ----
+const data = {
+  q2: [
+    {
+      month: 'Avril 2026', ca: '20 500€', profit: '3 590€', bb: '30%', skus: '38',
+      weeks: [
+        {
+          num: 'S18', dates: '28/04–04/05', theme: 'Repricing\n& Audit', current: true,
+          objs: [
+            { t: 'Porter la Buy Box à 30%+', pill: 'metric', type: 'pill-metric' },
+            { t: 'Corriger les CoG STK sur les 3 Core bloqués', pill: 'action', type: 'pill-action' },
+            { t: 'Désassigner les ~35 SKUs à 0 stock des règles', pill: 'action', type: 'pill-action' },
+            { t: 'Baisser planchers : Core 12%, Standard 15%, High Margin 20%', pill: 'action', type: 'pill-action' },
+          ]
+        },
+        {
+          num: 'S19', dates: '05–11 Mai', theme: 'Sourcing\nbatch #1',
+          objs: [
+            { t: 'Analyser 100 références Qogita', pill: 'action', type: 'pill-action' },
+            { t: 'Valider 10 nouveaux SKUs (ROI ≥40%, profit ≥5€)', pill: 'metric', type: 'pill-metric' },
+            { t: 'Commander les SKUs validés', pill: 'stock', type: 'pill-stock' },
+            { t: 'Relever BB% → confirmer hausse vs 22%', pill: 'metric', type: 'pill-metric' },
+          ]
+        },
+        {
+          num: 'S20', dates: '12–18 Mai', theme: 'Réassort\nCore',
+          objs: [
+            { t: 'Réassort Masque Absolut Repair + Curl Expression Shampoing', pill: 'stock', type: 'pill-stock' },
+            { t: 'Analyser 100 références Qogita', pill: 'action', type: 'pill-action' },
+            { t: 'Atteindre 40 SKUs actifs avec stock', pill: 'metric', type: 'pill-metric' },
+            { t: 'Ungater 1 nouvelle marque (SVR, CeraVe ou La Roche-Posay)', pill: 'unlock', type: 'pill-unlock' },
+          ]
+        },
+        {
+          num: 'S21', dates: '19–25 Mai', theme: 'Liquidation\n& nouveaux SKUs',
+          objs: [
+            { t: 'Liquider et fermer 4 listings morts (Essence Mascara, Cacharel…)', pill: 'action', type: 'pill-action' },
+            { t: 'Analyser 100 références Qogita', pill: 'action', type: 'pill-action' },
+            { t: 'Commander les SKUs validés semaine précédente', pill: 'stock', type: 'pill-stock' },
+            { t: 'BB% ≥ 30% confirmé', pill: 'metric', type: 'pill-metric' },
+          ]
+        },
+      ]
+    },
+    {
+      month: 'Mai 2026', ca: '22 000€', profit: '3 850€', bb: '32%', skus: '45',
+      weeks: [
+        {
+          num: 'S22', dates: '26/05–01/06', theme: 'Bilan Mai\n& Plan Juin',
+          objs: [
+            { t: 'Bilan Mai : CA ≥ 22 000€ et profit ≥ 3 850€', pill: 'metric', type: 'pill-metric' },
+            { t: 'Atteindre 45 SKUs actifs', pill: 'metric', type: 'pill-metric' },
+            { t: 'Analyser 100 références Qogita', pill: 'action', type: 'pill-action' },
+            { t: 'Ungater 1 nouvelle marque', pill: 'unlock', type: 'pill-unlock' },
+          ]
+        },
+      ]
+    },
+    {
+      month: 'Juin 2026', ca: '24 000€', profit: '4 200€', bb: '33%', skus: '50',
+      weeks: [
+        {
+          num: 'S23', dates: '02–08 Jun', theme: 'Scale Juin\nnouvelles marques',
+          objs: [
+            { t: 'Analyser 100 références Qogita', pill: 'action', type: 'pill-action' },
+            { t: 'Débloquer 2 marques premium (La Roche-Posay, Vichy, Caudalie…)', pill: 'unlock', type: 'pill-unlock' },
+            { t: 'Réassort Metal Detox Conditioner + Blondifier', pill: 'stock', type: 'pill-stock' },
+            { t: 'BB% ≥ 32%', pill: 'metric', type: 'pill-metric' },
+          ]
+        },
+        {
+          num: 'S24', dates: '09–15 Jun', theme: 'Sourcing\n& Audit stock',
+          objs: [
+            { t: 'Analyser 100 références Qogita', pill: 'action', type: 'pill-action' },
+            { t: 'Audit stock : passer en Liquidation tout SKU > 90j de couverture', pill: 'action', type: 'pill-action' },
+            { t: 'Commander les SKUs validés', pill: 'stock', type: 'pill-stock' },
+          ]
+        },
+        {
+          num: 'S25', dates: '16–22 Jun', theme: 'Bilan Q2\n& Plan Q3', milestone: '🏁 FIN Q2',
+          objs: [
+            { t: 'Bilan Q2 : CA Juin ≥ 24 000€ et profit ≥ 4 200€', pill: 'metric', type: 'pill-metric' },
+            { t: '50 SKUs actifs avec stock', pill: 'metric', type: 'pill-metric' },
+            { t: 'BB% ≥ 33%', pill: 'metric', type: 'pill-metric' },
+            { t: 'Définir budget Q3 et fournisseurs à activer en Juillet', pill: 'action', type: 'pill-action' },
+          ]
+        },
+      ]
+    },
+  ],
+  q3: [
+    {
+      month: 'Juillet 2026', ca: '27 000€', profit: '4 900€', bb: '35%', skus: '60',
+      weeks: [
+        {
+          num: 'S27', dates: '30/06–06/07', theme: 'Activation Q3\nnouveaux fournis.', milestone: '🚀 PIVOT Q3',
+          objs: [
+            { t: 'Analyser 150 références Qogita (cadence augmentée)', pill: 'action', type: 'pill-action' },
+            { t: 'Ouvrir 1 nouveau fournisseur grossiste beauté pro', pill: 'unlock', type: 'pill-unlock' },
+            { t: 'Réassort complet des Core avant Juillet (couverture 45j)', pill: 'stock', type: 'pill-stock' },
+            { t: 'BB% ≥ 35%', pill: 'metric', type: 'pill-metric' },
+          ]
+        },
+        {
+          num: 'S28', dates: '07–13 Jul', theme: 'Sourcing\nnouveaux SKUs',
+          objs: [
+            { t: 'Analyser 150 références Qogita', pill: 'action', type: 'pill-action' },
+            { t: 'Ungater 1 nouvelle marque', pill: 'unlock', type: 'pill-unlock' },
+            { t: 'Valider et commander 10+ nouveaux SKUs', pill: 'stock', type: 'pill-stock' },
+            { t: 'Atteindre 55 SKUs actifs', pill: 'metric', type: 'pill-metric' },
+          ]
+        },
+        {
+          num: 'S30', dates: '21–27 Jul', theme: 'Bilan Juillet\n& scale capital',
+          objs: [
+            { t: 'Bilan Juillet : CA ≥ 27 000€ et profit ≥ 4 900€', pill: 'metric', type: 'pill-metric' },
+            { t: '60 SKUs actifs avec stock', pill: 'metric', type: 'pill-metric' },
+            { t: 'Déployer capital supplémentaire sur les Core validés', pill: 'stock', type: 'pill-stock' },
+            { t: 'Analyser 150 références Qogita', pill: 'action', type: 'pill-action' },
+          ]
+        },
+      ]
+    },
+    {
+      month: 'Août 2026', ca: '29 000€', profit: '5 220€', bb: '36%', skus: '65',
+      weeks: [
+        {
+          num: 'S32', dates: '04–10 Aoû', theme: 'Sourcing\ncontinu',
+          objs: [
+            { t: 'Analyser 150 références Qogita', pill: 'action', type: 'pill-action' },
+            { t: 'Ungater 1 nouvelle marque', pill: 'unlock', type: 'pill-unlock' },
+            { t: 'Commander les SKUs validés', pill: 'stock', type: 'pill-stock' },
+            { t: 'BB% ≥ 35%', pill: 'metric', type: 'pill-metric' },
+          ]
+        },
+        {
+          num: 'S35', dates: '25–31 Aoû', theme: 'PRÉPARER Q4\nstock hivernal', milestone: '⚠️ PIVOT STOCK Q4',
+          objs: [
+            { t: 'Commander stock Q4 sur TOUS les Core (objectif 60j couverture)', pill: 'stock', type: 'pill-stock' },
+            { t: 'Identifier produits saisonniers Q4 à sourcer (soins hivernaux, coffrets)', pill: 'action', type: 'pill-action' },
+            { t: 'Bilan Août : CA ≥ 29 000€ et profit ≥ 5 220€', pill: 'metric', type: 'pill-metric' },
+            { t: '65 SKUs actifs avec stock', pill: 'metric', type: 'pill-metric' },
+          ]
+        },
+      ]
+    },
+    {
+      month: 'Septembre 2026', ca: '31 000€', profit: '5 580€', bb: '37%', skus: '70',
+      weeks: [
+        {
+          num: 'S36', dates: '01–07 Sep', theme: 'Sourcing\nQ4 focus',
+          objs: [
+            { t: 'Analyser 150 références Qogita — focus coffrets et soins Q4', pill: 'action', type: 'pill-action' },
+            { t: 'Ungater 1 nouvelle marque', pill: 'unlock', type: 'pill-unlock' },
+            { t: 'Commander les SKUs validés', pill: 'stock', type: 'pill-stock' },
+          ]
+        },
+        {
+          num: 'S38', dates: '15–21 Sep', theme: 'Bilan Q3\n& Lock stock Q4', milestone: '🏁 FIN Q3',
+          objs: [
+            { t: 'Bilan Q3 : CA Sept ≥ 31 000€ et profit ≥ 5 580€', pill: 'metric', type: 'pill-metric' },
+            { t: '70 SKUs actifs avec stock', pill: 'metric', type: 'pill-metric' },
+            { t: 'BB% ≥ 37%', pill: 'metric', type: 'pill-metric' },
+            { t: 'Tous les Core à 60j de couverture — dernier appel avant Q4', pill: 'stock', type: 'pill-stock' },
+            { t: 'Budget Q4 prêt : 60-80k€ à déployer Oct-Nov', pill: 'action', type: 'pill-action' },
+          ]
+        },
+      ]
+    },
+  ],
+  q4: [
+    {
+      month: 'Octobre 2026', ca: '35 000€', profit: '6 300€', bb: '38%', skus: '80',
+      weeks: [
+        {
+          num: 'S40', dates: '29/09–05/10', theme: 'Lancement Q4\nscale maximum', milestone: '🔥 Q4 START',
+          objs: [
+            { t: 'Analyser 150 références Qogita', pill: 'action', type: 'pill-action' },
+            { t: 'Ungater 1 nouvelle marque', pill: 'unlock', type: 'pill-unlock' },
+            { t: 'Tous les Core à 60j+ de couverture — aucune rupture tolérée', pill: 'stock', type: 'pill-stock' },
+            { t: 'BB% ≥ 38%', pill: 'metric', type: 'pill-metric' },
+            { t: '80 SKUs actifs avec stock', pill: 'metric', type: 'pill-metric' },
+          ]
+        },
+        {
+          num: 'S43', dates: '20–26 Oct', theme: 'Bilan Oct\n& Prépa BF',
+          objs: [
+            { t: 'Bilan Octobre : CA ≥ 35 000€ et profit ≥ 6 300€', pill: 'metric', type: 'pill-metric' },
+            { t: 'Commander le stock Black Friday — dernier délai livraison avant le 15 Nov', pill: 'stock', type: 'pill-stock' },
+            { t: 'Analyser 150 références Qogita', pill: 'action', type: 'pill-action' },
+          ]
+        },
+      ]
+    },
+    {
+      month: 'Novembre 2026', ca: '40 000€', profit: '7 400€', bb: '38%', skus: '85',
+      weeks: [
+        {
+          num: 'S44', dates: '27/10–02/11', theme: 'Pré-Black Friday\nstock lock', milestone: '⚠️ STOCK LOCK BF',
+          objs: [
+            { t: 'Tous les Core à 90j de couverture avant le 15 Nov', pill: 'stock', type: 'pill-stock' },
+            { t: 'Préparer règles repricing Black Friday dans STK', pill: 'action', type: 'pill-action' },
+            { t: '85 SKUs actifs avec stock', pill: 'metric', type: 'pill-metric' },
+          ]
+        },
+        {
+          num: 'S47', dates: '17–23 Nov', theme: 'BLACK FRIDAY\n🔥 Sprint', milestone: '🔥 BLACK FRIDAY',
+          objs: [
+            { t: 'CA Novembre ≥ 40 000€', pill: 'metric', type: 'pill-metric' },
+            { t: 'Profit Novembre ≥ 7 400€', pill: 'metric', type: 'pill-metric' },
+            { t: 'Monitoring daily : BB%, ventes, ruptures de stock', pill: 'action', type: 'pill-action' },
+            { t: 'Réassort express si un Core < 15j de couverture', pill: 'stock', type: 'pill-stock' },
+          ]
+        },
+      ]
+    },
+    {
+      month: 'Décembre 2026 🎯', ca: '47 000€', profit: '8 700€', bb: '40%', skus: '90',
+      weeks: [
+        {
+          num: 'S49', dates: '01–07 Déc', theme: 'Noël\nSprint final',
+          objs: [
+            { t: 'Tous les Core approvisionnés — zéro rupture', pill: 'stock', type: 'pill-stock' },
+            { t: '90 SKUs actifs avec stock', pill: 'metric', type: 'pill-metric' },
+            { t: 'BB% ≥ 40%', pill: 'metric', type: 'pill-metric' },
+            { t: 'Ungater 1 dernière marque si possible', pill: 'unlock', type: 'pill-unlock' },
+          ]
+        },
+        {
+          num: 'S51', dates: '15–21 Déc', theme: 'OBJECTIF\n10 000€ 🎯', milestone: '🏆 OBJECTIF FINAL',
+          objs: [
+            { t: 'Profit Décembre ≥ 8 700€ (objectif réaliste)', pill: 'metric', type: 'pill-metric' },
+            { t: 'Si en avance : forcer les 10 000€ avec réassort agressif', pill: 'action', type: 'pill-action' },
+            { t: 'Bilan 2026 : CA total, profit total, BB%, SKUs', pill: 'action', type: 'pill-action' },
+            { t: 'Planifier Q1 2027 : 10 000€/mois en régime normal', pill: 'action', type: 'pill-action' },
+          ]
+        },
+      ]
+    },
+  ]
+};
+
+// ---- RENDER ----
+function render(qKey) {
+  const container = document.getElementById(qKey);
+  container.innerHTML = '';
+  data[qKey].forEach(month => {
+    const sec = document.createElement('div');
+    sec.className = 'month-section';
+    sec.innerHTML = `
+      <div class="month-header">
+        <div class="month-name">${month.month}</div>
+        <div class="month-kpis">
+          <div class="month-kpi"><div class="k-label">CA cible</div><div class="k-val ca">${month.ca}</div></div>
+          <div class="month-kpi"><div class="k-label">Profit cible</div><div class="k-val profit">${month.profit}</div></div>
+          <div class="month-kpi"><div class="k-label">Buy Box</div><div class="k-val bb">${month.bb}</div></div>
+          <div class="month-kpi"><div class="k-label">SKUs actifs</div><div class="k-val sku">${month.skus}</div></div>
+        </div>
+      </div>
+      <div class="weeks-container" id="wc-${qKey}-${month.month.replace(/\s/g,'')}"></div>`;
+    container.appendChild(sec);
+
+    const wc = sec.querySelector(`[id^="wc-"]`);
+    month.weeks.forEach((week, wi) => {
+      const id = `${qKey}-${month.month}-${wi}`.replace(/\s/g,'');
+      const total = week.objs.length;
+      const row = document.createElement('div');
+      row.className = `week-row ${week.current ? 'current-week' : ''}`;
+      row.id = `row-${id}`;
+
+      let objsHTML = week.objs.map((o, oi) => `
+        <div class="obj-item">
+          <div class="obj-check" id="chk-${id}-${oi}" onclick="toggle('${id}',${oi},${total})"></div>
+          <div class="obj-text" id="txt-${id}-${oi}">${o.t}</div>
+          <div class="obj-pill ${o.type}">${o.pill}</div>
+        </div>`).join('');
+
+      const milestoneHTML = week.milestone
+        ? `<span class="milestone-badge">${week.milestone}</span>` : '';
+
+      row.innerHTML = `
+        <div class="week-num-cell">
+          <div class="s-num">${week.num}</div>
+          <div class="s-dates">${week.dates}</div>
+        </div>
+        <div class="week-focus-cell">
+          <div class="week-focus-label">Focus</div>
+          <div class="week-focus-theme">${week.theme.replace('\n','<br>')}${milestoneHTML}</div>
+        </div>
+        <div class="week-objectives-cell">${objsHTML}</div>
+        <div class="week-score-cell">
+          <div class="score-num" id="sc-${id}">0/${total}</div>
+          <div class="score-bar"><div class="score-fill" id="sf-${id}" style="width:0%"></div></div>
+        </div>`;
+      wc.appendChild(row);
+    });
+  });
+}
+
+function toggle(id, oi, total) {
+  const chk = document.getElementById(`chk-${id}-${oi}`);
+  const txt = document.getElementById(`txt-${id}-${oi}`);
+  chk.classList.toggle('done');
+  txt.classList.toggle('striked');
+
+  const row = chk.closest('.week-row');
+  const done = row.querySelectorAll('.obj-check.done').length;
+  const sc = document.getElementById(`sc-${id}`);
+  const sf = document.getElementById(`sf-${id}`);
+  sc.textContent = `${done}/${total}`;
+  sf.style.width = `${(done/total)*100}%`;
+  if (done === total) { sc.classList.add('all-done'); row.classList.add('week-done'); }
+  else { sc.classList.remove('all-done'); row.classList.remove('week-done'); }
+}
+
+function showQ(q, btn) {
+  document.querySelectorAll('.quarter').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById(q).classList.add('active');
+  btn.classList.add('active');
+}
+
+render('q2'); render('q3'); render('q4');
+</script>
+</body>
+</html>
